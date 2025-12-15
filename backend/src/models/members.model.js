@@ -37,16 +37,24 @@ const memberSchema = new mongoose.Schema(
       maritalStatus: { type: String },
       religion: { type: String },
       caste: { type: String },
-      phoneNo: { type: String },
+      phoneNo1: { type: String },
+      phoneNo2: { type: String },
+      whatsapp: { type: String },
       alternatePhoneNo: { type: String },
-      emailId: { type: String },
+      emailId1: { type: String },
+      emailId2: { type: String },
+      emailId3: { type: String },
+      landlineNo: { type: String },
+      landlineOffice: { type: String },
+      civilScore: { type: String },
+      resignationDate: { type: String },
     },
 
     // ===== ADDRESS DETAILS =====
     addressDetails: {
       residenceType: {
         type: String,
-        enum: ['Owned', 'Rented', 'Company Provided', 'Other'],
+        enum: ['Owned', 'Owned By Family', 'Rented', 'Company Provided', 'Other'],
       },
       permanentAddress: {
         flatHouseNo: { type: String },
@@ -115,8 +123,6 @@ const memberSchema = new mongoose.Schema(
       aadhaarNo: { type: String },
       voterId: { type: String },
       passportNo: { type: String },
-
-
       // PHOTOS
       panNoPhoto: { type: String },
       rationCardPhoto: { type: String },
@@ -177,12 +183,17 @@ const memberSchema = new mongoose.Schema(
     },
 
     // ===== BANK DETAILS =====
-    bankDetails: {
-      bankName: { type: String },
-      branch: { type: String },
-      accountNumber: { type: String },
-      ifscCode: { type: String },
-    },
+    bankDetails: [
+      {
+        _id: false,
+        accountHolderName: { type: String },
+        bankName: { type: String },
+        branch: { type: String },
+        accountNumber: { type: String },
+        ifscCode: { type: String },
+      }
+    ],
+
 
     // ===== GUARANTEE DETAILS =====
     guaranteeDetails: {
@@ -220,8 +231,20 @@ const memberSchema = new mongoose.Schema(
     nomineeDetails: {
       nomineeName: { type: String },
       relationWithApplicant: { type: String },
+      nomineeMobileNo: { type: String },
       introduceBy: { type: String },
       memberShipNo: { type: String },
+    },
+    financialDetails: {
+      shareCapital: { type: String },
+      optionalDeposit: { type: String },
+      compulsory: { type: String },
+    },
+
+    creditDetails: {
+      cibilScore: {
+        type: String
+      },
     },
   },
   { timestamps: true }

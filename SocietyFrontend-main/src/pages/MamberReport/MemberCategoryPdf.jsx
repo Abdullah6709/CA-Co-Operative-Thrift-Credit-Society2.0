@@ -11,18 +11,21 @@ export const FIELD_MAP = {
     "personalDetails.motherCombinedName": "Mother's Name",
     "personalDetails.dateOfBirth": "Date of Birth",
     "personalDetails.ageInYears": "Age (Years)",
-    "personalDetails.minor": "Is Minor",
+    "personalDetails.minor": "Minor",
     "personalDetails.gender": "Gender",
     "personalDetails.religion": "Religion",
-    "personalDetails.caste": "Caste",
+    "personalDetails.caste": "Category",
     "personalDetails.maritalStatus": "Marital Status",
-
-    "personalDetails.phoneNo": "Phone No",
-    "personalDetails.alternatePhoneNo": "Alternate Phone",
-    "personalDetails.landlineNo": "Landline No",
-    "personalDetails.emailId": "Email 1",
-    "personalDetails.emailId2": "Email 2",
     "personalDetails.nameOfSpouse": "Spouse's Name",
+    "personalDetails.phoneNo1": "Primary Number",
+    "personalDetails.phoneNo2": "Secondary Number",
+    "personalDetails.whatsapp": "WhatsApp Number",
+    "personalDetails.landlineNo": "Residence Landline  Number",
+    "personalDetails.landlineOffice": "Office Landline  Number",
+    "personalDetails.emailId1": "Primary Email",
+    "personalDetails.emailId2": "Secondary Email",
+    "personalDetails.emailId3": "Optional Email",
+    "personalDetails.resignationDate": "Resignation Date",
 
     // Address
     "addressDetails.currentResidentalAddress": "Current Address",
@@ -30,10 +33,10 @@ export const FIELD_MAP = {
     "addressDetails.previousCurrentAddress": "Previous Addresses",
 
     // Documents - Text Fields
+    "documents.aadhaarNo": "Aadhaar No",
     "documents.panNo": "PAN No",
     "documents.rationCard": "Ration Card",
     "documents.drivingLicense": "Driving License",
-    "documents.aadhaarNo": "Aadhaar No",
     "documents.voterId": "Voter ID",
     "documents.passportNo": "Passport No",
 
@@ -43,7 +46,6 @@ export const FIELD_MAP = {
     "professionalDetails.degreeNumber": "Certificate of Membership",
 
     // Professional - Employment Type
-    "professionalDetails.inCaseOfServiceGovt": "Government Service",
     "professionalDetails.serviceType": "Service Type",
 
     // Professional - Service Details
@@ -52,8 +54,8 @@ export const FIELD_MAP = {
     "professionalDetails.serviceDetails.monthlyIncome": "Monthly Income",
     "professionalDetails.serviceDetails.designation": "Designation",
     "professionalDetails.serviceDetails.dateOfJoining": "Date of Joining",
-    "professionalDetails.serviceDetails.employeeCode": "Employee Code",
     "professionalDetails.serviceDetails.dateOfRetirement": "Date of Retirement",
+    "professionalDetails.serviceDetails.employeeCode": "Employee Code",
     "professionalDetails.serviceDetails.officeNo": "Office Phone",
 
     // Professional - Business
@@ -63,16 +65,18 @@ export const FIELD_MAP = {
     "professionalDetails.businessDetails.businessStructure": "Business Structure",
     "professionalDetails.businessDetails.gstCertificate": "GST Certificate",
 
-    // Family
-    "familyDetails.familyMember": "Family Member Names",
-    "familyDetails.familyMemberNo": "Family Membership Number",
-    "familyDetails.relationWithApplicant": "Relation With Applicant",
+    "familyDetails.familyMember": "Member Names",
+    "familyDetails.familyMemberNo": "Membership Number",
+    "familyDetails.relationWithApplicant": "Relation With Member",
 
-    // Nominee - केवल ये तीन fields
     "nomineeDetails.nomineeName": "Nominee Name",
-    "nomineeDetails.relationWithApplicant": "Relation with Applicant",
-    "nomineeDetails.mobileNo": "Mobile No",
-    // Witness fields यहाँ नहीं हैं - वे अलग introductionDetails section में जाएंगे
+    "nomineeDetails.relationWithApplicant": "Relation with Member",
+    "nomineeDetails.nomineeMobileNo": "Nominee Contact Number",
+    "financialDetails.shareCapital": "Share Capital",
+    "financialDetails.compulsory": "Compulsory Deposit",
+    "financialDetails.optionalDeposit": "Optional Deposit",
+
+    "creditDetails.cibilScore": "Cibil Score"
 };
 
 export const CATEGORY_MAP = {
@@ -80,9 +84,12 @@ export const CATEGORY_MAP = {
     addressDetails: "Address Details",
     documents: "Documents",
     professionalDetails: "Professional Details",
+    bankDetails: "Bank Details",
     familyDetails: "Family Details",
     nomineeDetails: "Nominee Details",
-    introductionDetails: "Introduction/Witness By",
+    introductionDetails: "Introducer/Witness By",
+    financialDetails: "Financial Details As on 31/03/2025",
+    creditDetails: "CIBIL Score Details",
 };
 
 // Helper functions
@@ -156,12 +163,24 @@ export const formatValuePlain = (value, fieldKey, member) => {
         return combined || "—";
     }
 
-    // Address fields - सभी address fields के लिए एक format
+    if (fieldKey === "addressDetails.previousCurrentAddress") {
+        if (Array.isArray(value)) {
+            if (value.length === 0) return "No previous addresses";
+
+            const formattedAddresses = value.map((addr, index) => {
+                const formatted = formatAddressValue(addr);
+                return `• Address ${index + 1}: ${formatted}`;
+            });
+
+            return formattedAddresses.join('\n'); // Single line spacing
+        }
+        return formatAddressValue(value);
+    }
+
+    // Current and Permanent Address fields
     if (
-        fieldKey === "addressDetails.currentAddress" ||
-        fieldKey === "addressDetails.permanentAddress" ||
-        fieldKey === "addressDetails.previousAddresses" ||
-        fieldKey === "addressDetails.currentResidentalAddress" // पुराने field को भी support
+        fieldKey === "addressDetails.currentResidentalAddress" ||
+        fieldKey === "addressDetails.permanentAddress"
     ) {
         return formatAddressValue(value);
     }
@@ -179,13 +198,14 @@ export const formatValuePlain = (value, fieldKey, member) => {
     // Boolean
     if (typeof value === "boolean") return value ? "Yes" : "No";
 
-    // Array
+    // Array (excluding previous addresses which is handled above)
     if (Array.isArray(value)) {
         if (value.length === 0) return "";
         if (typeof value[0] === "object") {
+            // For other object arrays, use line breaks
             return value
-                .map(v => formatAddressValue(v)) // array में objects हों तो उन्हें भी format करें
-                .join(" | ");
+                .map(v => formatAddressValue(v))
+                .join("\n");
         }
         return value.join(", ");
     }
@@ -223,6 +243,27 @@ export const getValueByPath = (obj, path) => {
         return combined || undefined;
     }
 
+    // Handle array notation (e.g., bankDetails[0].accountHolderName)
+    if (path.includes('[') && path.includes(']')) {
+        const match = path.match(/([^\.]+)\[(\d+)\](?:\.(.+))?/);
+        if (match) {
+            const arrayName = match[1];
+            const index = parseInt(match[2], 10);
+            const restPath = match[3];
+
+            // Get the array
+            const array = obj[arrayName];
+            if (Array.isArray(array) && array[index]) {
+                if (restPath) {
+                    // Recursively get value from the object in array
+                    return getValueByPath(array[index], restPath);
+                }
+                return array[index];
+            }
+            return undefined;
+        }
+    }
+
     const parts = path.split(".");
     let cur = obj;
     for (const p of parts) {
@@ -230,6 +271,28 @@ export const getValueByPath = (obj, path) => {
         cur = cur[p];
     }
     return cur;
+};
+
+// Add this function to get bank details table data
+const getBankDetailsTableData = (member) => {
+    const bankDetails = getValueByPath(member, "bankDetails");
+
+    if (!bankDetails || !Array.isArray(bankDetails) || bankDetails.length === 0) {
+        return [];
+    }
+
+    const tableData = bankDetails.map((bank, index) => {
+        return [
+            index + 1, // Serial number
+            bank.accountHolderName || "—",
+            bank.bankName || "—",
+            bank.branch || "—",
+            bank.accountNumber || "—",
+            bank.ifscCode || "—"
+        ];
+    });
+
+    return tableData;
 };
 
 // Update the isMissing function to handle the virtual field
@@ -370,6 +433,11 @@ export const getFieldsByCategory = (member, category, viewType = "all") => {
         });
     }
 
+    // Special handling for bank details - return empty array, handled separately
+    if (category === "bankDetails") {
+        return [];
+    }
+
     if (category === "all") {
         const filtered = filteredKeys.filter(key => {
             // witness fields को exclude करें
@@ -497,6 +565,10 @@ export const generateMemberFieldsPDF = async (member, category, viewType = "all"
     if (!member) return;
 
     const doc = new jsPDF();
+    const originalSetFontSize = doc.setFontSize;
+    doc.setFontSize = function (size) {
+        return originalSetFontSize.call(this, size - 2);
+    };
     const memberName = getMemberFullName(member);
 
     const membershipNumber = getValueByPath(member, "personalDetails.membershipNumber") || "N/A";
@@ -543,43 +615,93 @@ export const generateMemberFieldsPDF = async (member, category, viewType = "all"
 
     // Function to add category section (updated version with introduction section)
     const addCategorySection = (doc, categoryKey, categoryName, fields, startY) => {
-        if (fields.length === 0 && categoryKey !== "introductionDetails") return startY;
+        // Allow bankDetails, familyDetails, and introductionDetails even if fields array is empty
+        if (fields.length === 0 &&
+            categoryKey !== "introductionDetails" &&
+            categoryKey !== "bankDetails" &&
+            categoryKey !== "familyDetails") {
+            return startY;
+        }
 
         // Add category header
-        doc.setFontSize(14);
+        doc.setFontSize(16);
         doc.setFont(undefined, 'bold');
         doc.setTextColor(0, 0, 0);
         doc.text(categoryName, 14, startY);
 
+        // Handle bank details with table
+        if (categoryKey === "bankDetails") {
+            const bankTableData = getBankDetailsTableData(member);
+
+            if (bankTableData.length > 0) {
+                autoTable(doc, {
+                    startY: startY + 5,
+                    head: [["S. No", "Account Holder", "Bank Name", "Branch", "Account Number", "IFSC Code"]],
+                    body: bankTableData,
+                    styles: {
+                        fontSize: 11,
+                        cellPadding: 4,
+                        textColor: [0, 0, 0],
+                        fontStyle: 'normal',
+                        lineHeight: 1.3
+                    },
+                    headStyles: {
+                        fillColor: [25, 118, 210],
+                        textColor: 255,
+                        fontSize: 12,
+                        fontStyle: 'bold'
+                    },
+                    columnStyles: {
+                        0: { cellWidth: 15 },
+                        1: { cellWidth: 40 },
+                        2: { cellWidth: 35 },
+                        3: { cellWidth: 30 },
+                        4: { cellWidth: 40 },
+                        5: { cellWidth: 35 }
+                    },
+                    theme: 'grid',
+                });
+                return doc.lastAutoTable.finalY + 10;
+            } else {
+                doc.setFontSize(11);
+                doc.setFont(undefined, 'normal');
+                doc.text("No bank details available", 14, startY + 10);
+                return startY + 15;
+            }
+        }
+
+        // Handle family details
         if (categoryKey === "familyDetails") {
             const familyTableData = getFamilyMembersTableData(member);
 
             if (familyTableData.length > 0) {
                 autoTable(doc, {
                     startY: startY + 5,
-                    head: [["S. No", "Family Member's Name", "Family Membership Number", "Relation With Member"]],
+                    head: [["S. No", "Member's Name", "Membership Number", "Relation With Member"]],
                     body: familyTableData,
                     styles: {
-                        fontSize: 9,
-                        cellPadding: 3,
+                        fontSize: 11,
+                        cellPadding: 4,
                         textColor: [0, 0, 0],
-                        fontStyle: 'normal'
+                        fontStyle: 'normal',
+                        lineHeight: 1.3
                     },
                     headStyles: {
                         fillColor: [25, 118, 210],
                         textColor: 255,
-                        fontSize: 10,
+                        fontSize: 12,
                         fontStyle: 'bold'
                     },
                     bodyStyles: {
-                        textColor: [0, 0, 0]
+                        textColor: [0, 0, 0],
+                        lineHeight: 1.3
                     },
                     alternateRowStyles: {
                         fillColor: [245, 245, 245],
                         textColor: [0, 0, 0]
                     },
                     columnStyles: {
-                        0: { cellWidth: 12, textColor: [0, 0, 0] },
+                        0: { cellWidth: 15, textColor: [0, 0, 0] },
                         1: { cellWidth: 'auto', textColor: [0, 0, 0] },
                         2: { cellWidth: 'auto', textColor: [0, 0, 0] },
                         3: { cellWidth: 'auto', textColor: [0, 0, 0] }
@@ -588,7 +710,7 @@ export const generateMemberFieldsPDF = async (member, category, viewType = "all"
                 });
             } else {
                 // No family members data available
-                doc.setFontSize(10);
+                doc.setFontSize(11);
                 doc.setFont(undefined, 'normal');
                 doc.text("No family members data available", 14, startY + 10);
                 return startY + 15;
@@ -607,27 +729,28 @@ export const generateMemberFieldsPDF = async (member, category, viewType = "all"
                     head: [["S. No", "Particulars", "Details"]],
                     body: introData,
                     styles: {
-                        fontSize: 9,
-                        cellPadding: 3,
+                        fontSize: 11,
+                        cellPadding: 4,
                         textColor: [0, 0, 0],
+                        lineHeight: 1.3
                     },
                     headStyles: {
                         fillColor: [25, 118, 210],
                         textColor: 255,
-                        fontSize: 10,
+                        fontSize: 12,
                         fontStyle: "bold"
                     },
                     columnStyles: {
-                        0: { cellWidth: 25, fontStyle: "bold" },
-                        1: { cellWidth: 60, fontStyle: "bold" },
-                        2: { cellWidth: "auto" }
+                        0: { cellWidth: 25, fontStyle: "bold", cellPadding: 4 },
+                        1: { cellWidth: 60, fontStyle: "bold", cellPadding: 4 },
+                        2: { cellWidth: "auto", cellPadding: 4 }
                     },
                     theme: "grid",
                 });
                 return doc.lastAutoTable.finalY + 10;
             } else {
                 // No introduction data available
-                doc.setFontSize(10);
+                doc.setFontSize(11);
                 doc.setFont(undefined, 'normal');
                 doc.text("No introduction/witness data available", 14, startY + 10);
                 return startY + 15;
@@ -670,22 +793,24 @@ export const generateMemberFieldsPDF = async (member, category, viewType = "all"
             body: body,
 
             styles: {
-                fontSize: 9,
-                cellPadding: 3,
+                fontSize: 11,
+                cellPadding: 4,
                 textColor: [0, 0, 0],
+                lineHeight: 1.3,
+                overflow: 'linebreak'
             },
 
             headStyles: {
                 fillColor: [25, 118, 210],
                 textColor: 255,
-                fontSize: 10,
+                fontSize: 12,
                 fontStyle: "bold"
             },
 
             columnStyles: {
-                0: { cellWidth: 25, fontStyle: "bold" },  // ⭐ No Wrap + Bold
-                1: { cellWidth: 60, fontStyle: "bold" },  // ⭐ Particulars Bold
-                2: { cellWidth: "auto" }
+                0: { cellWidth: 25, fontStyle: "bold", cellPadding: 4 },
+                1: { cellWidth: 60, fontStyle: "bold", cellPadding: 4 },
+                2: { cellWidth: "auto", cellPadding: 4, minCellHeight: 15 }
             },
 
             theme: "grid",
@@ -696,7 +821,7 @@ export const generateMemberFieldsPDF = async (member, category, viewType = "all"
 
     // Add society name at top center
     doc.setTextColor(0, 0, 0);
-    doc.setFontSize(18);
+    doc.setFontSize(20);
     doc.setFont(undefined, 'bold');
     doc.text("CA Co-Operative Thrift & Credit Society LTD", doc.internal.pageSize.width / 2, 15, { align: 'center' });
     doc.setFont(undefined, 'normal');
@@ -705,42 +830,50 @@ export const generateMemberFieldsPDF = async (member, category, viewType = "all"
     const passportPhotoUrl = getValueByPath(member, "documents.passportSize");
     let startY = 35; // Start position for member info section
 
-    // Create member info section with photo and text side by side
     if (category === "personalDetails" || category === "all") {
         try {
             const pageWidth = doc.internal.pageSize.width;
-            const photoWidth = 25;
-            const photoHeight = 25;
-            const photoX = pageWidth - 40; // Right side with margin
+            const photoWidth = 30;
+            const photoHeight = 30;
+            const photoX = pageWidth - 45;
             const photoY = startY;
 
-            // If a URL exists, try to load & draw it. If it fails, fall back to placeholder.
             if (passportPhotoUrl) {
                 try {
                     const imageData = await loadImageAsBase64(passportPhotoUrl);
                     doc.addImage(imageData, 'JPEG', photoX, photoY, photoWidth, photoHeight);
-                } catch (imageError) {
-                    console.warn("Could not load passport photo image, using placeholder:", imageError);
-                    // Fallback to placeholder if image loading fails
+                } catch {
                     doc.setFillColor(240, 240, 240);
                     doc.rect(photoX, photoY, photoWidth, photoHeight, 'F');
-                    doc.setFontSize(6);
+                    doc.setFontSize(8);
                     doc.setTextColor(100, 100, 100);
                     doc.text("Photo", photoX + (photoWidth / 2), photoY + (photoHeight / 2) + 1, { align: 'center' });
                 }
             } else {
-                // No URL provided — draw placeholder box with "Photo"
                 doc.setFillColor(240, 240, 240);
                 doc.rect(photoX, photoY, photoWidth, photoHeight, 'F');
-                doc.setFontSize(6);
+                doc.setFontSize(8);
                 doc.setTextColor(100, 100, 100);
                 doc.text("Photo", photoX + (photoWidth / 2), photoY + (photoHeight / 2) + 1, { align: 'center' });
             }
 
-            // Add photo border (draw in both real image and placeholder cases)
+            // Border
             doc.setDrawColor(150);
             doc.setLineWidth(0.5);
             doc.rect(photoX, photoY, photoWidth, photoHeight);
+
+            // Add Status Below Photo
+            const status = member?.status || "Active";
+            doc.setFontSize(11);
+            doc.setFont(undefined, "bold");
+            doc.setTextColor(0, 0, 0);
+            doc.text(
+                `Status: ${status}`,
+                photoX + photoWidth / 2,
+                photoY + photoHeight + 8,
+                { align: "center" }
+            );
+
         } catch (error) {
             console.warn("Could not add passport photo to PDF:", error);
         }
@@ -750,14 +883,14 @@ export const generateMemberFieldsPDF = async (member, category, viewType = "all"
     const infoStartX = 14;
     const infoStartY = startY;
 
-    doc.setFontSize(16);
+    doc.setFontSize(18);
     doc.setFont(undefined, 'bold');
     doc.text(`Member Name - ${memberName}`, infoStartX, infoStartY);
 
-    doc.setFontSize(10);
+    doc.setFontSize(12);
     doc.setFont(undefined, 'normal');
-    doc.text(`Membership Number: ${membershipNumber}`, infoStartX, infoStartY + 7);
-    doc.text(`Generated: ${new Date().toLocaleString()}`, infoStartX, infoStartY + 21);
+    doc.text(`Membership Number: ${membershipNumber}`, infoStartX, infoStartY + 8);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, infoStartX, infoStartY + 24);
 
     // Adjust startY for the content (below both photo and text)
     let currentY = startY + 35;
@@ -769,7 +902,13 @@ export const generateMemberFieldsPDF = async (member, category, viewType = "all"
         for (const categoryKey of categories) {
             const categoryFields = getFieldsByCategory(member, categoryKey, viewType);
 
-            if (categoryFields.length > 0 || categoryKey === "introductionDetails") {
+            // Show category if it has fields OR it's one of the special categories that might have tables
+            const shouldShowCategory = categoryFields.length > 0 ||
+                categoryKey === "introductionDetails" ||
+                categoryKey === "bankDetails" ||
+                categoryKey === "familyDetails";
+
+            if (shouldShowCategory) {
                 // Check if we need a new page
                 if (currentY > doc.internal.pageSize.height - 50) {
                     doc.addPage();
@@ -825,28 +964,39 @@ export const generateMemberFieldsPDF = async (member, category, viewType = "all"
                 body: body,
 
                 styles: {
-                    fontSize: 9,
-                    cellPadding: 3,
+                    fontSize: 11,
+                    cellPadding: 4,
                     textColor: [0, 0, 0],
+                    lineHeight: 1.3,
+                    overflow: 'linebreak'
                 },
 
                 headStyles: {
                     fillColor: [25, 118, 210],
                     textColor: 255,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontStyle: "bold"
                 },
 
                 columnStyles: {
-                    0: { cellWidth: 25, fontStyle: "bold" },
-                    1: { cellWidth: 60, fontStyle: "bold" },
-                    2: { cellWidth: "auto" }
+                    0: { cellWidth: 25, fontStyle: "bold", cellPadding: 4 },
+                    1: { cellWidth: 60, fontStyle: "bold", cellPadding: 4 },
+                    2: { cellWidth: "auto", cellPadding: 4, minCellHeight: 15 }
                 },
 
                 theme: "grid",
             });
 
             currentY = doc.lastAutoTable.finalY + 10;
+        } else if (category === "bankDetails" || category === "familyDetails" || category === "introductionDetails") {
+            // Handle special categories that use table format
+            currentY = addCategorySection(
+                doc,
+                category,
+                CATEGORY_MAP[category],
+                [],
+                currentY
+            );
         }
     }
 
